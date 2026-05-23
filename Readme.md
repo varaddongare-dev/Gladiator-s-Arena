@@ -65,22 +65,3 @@ Bash
 python src_data/app.py
 Open your browser and navigate to http://127.0.0.1:5000/ to step into the arena!
 
-🔗 Connecting Local Workspace to GitHub
-If you need to link this local directory to your clean, fresh GitHub repository container, run the following sequence in your terminal from the root folder:
-
-Bash
-# 1. Initialize a blank local Git repository
-git init
-
-# 2. Stage all files (Git will check the final .gitignore and keep key.env hidden)
-git add .
-
-# 3. Create your first save point
-git commit -m "Initial commit: Setup Gladiator Arena project architecture and secure documentation"
-
-# 4. Link your local project to your new private GitHub container
-git remote add origin [https://github.com/varaddongare-dev/Gladiator-s-Arena.git](https://github.com/varaddongare-dev/Gladiator-s-Arena.git)
-
-# 5. Rename default branch to main and push it live
-git branch -M main
-git push -u origin main
