@@ -1,0 +1,25 @@
+# Secret Environment Variables 
+.env
+.env.*
+key.env
+
+# Python standard cache files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# VS Code IDE configurations
+.vscode/
+*.code-workspace
+
+# Operating System files
+Thumbs.db
+desktop.ini
+.DS_Store

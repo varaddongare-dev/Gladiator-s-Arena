@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Victory!</title>
+    <style>
+        body { 
+            font-family: monospace; 
+            background: #1a1a1a; 
+            color: #ffffff; 
+            text-align: center; 
+            padding: 20px; 
+            margin: 0;
+            overflow: hidden; /* Keeps the entrance clean */
+        }
+
+        /* 1. Container Slide-Up & Scale Entrance Animation */
+        .victory-container {
+            text-align: center; 
+            margin-top: 120px; 
+            background: #2a2a2a; 
+            color: white; 
+            padding: 50px; 
+            border-radius: 10px; 
+            display: inline-block;
+            border: 2px solid #5cb85c;
+            max-width: 600px;
+            
+            /* CSS Animations */
+            animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards,
+                       pulseGlow 3s ease-in-out infinite alternate;
+        }
+
+        /* 2. Text Fade-In with a slight delay */
+        .congrats-title {
+            color: #5cb85c;
+            font-size: 26px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+            opacity: 0;
+            animation: fadeInText 0.5s ease-out 0.6s forwards;
+        }
+
+        /* 3. Subtitle Flash/Blink Entrance */
+        .win-subtitle {
+            font-size: 32px;
+            margin-bottom: 25px;
+            color: #ffffff;
+            letter-spacing: 4px;
+            opacity: 0;
+            animation: fadeInText 0.5s ease-out 1s forwards, 
+                       subtleFlash 4s infinite 1.5s;
+        }
+
+        p {
+            opacity: 0;
+            animation: fadeInText 0.5s ease-out 1.4s forwards;
+        }
+
+        .btn-container {
+            opacity: 0;
+            animation: fadeInText 0.5s ease-out 1.8s forwards;
+        }
+
+        .btn { 
+            padding: 12px 30px; 
+            background: #5cb85c; 
+            border: none; 
+            color: white; 
+            cursor: pointer; 
+            font-size: 15px; 
+            font-family: monospace;
+            border-radius: 4px;
+            text-transform: uppercase;
+            font-weight: bold;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        /* Button Hover Pop Effect */
+        .btn:hover { 
+            background: #4cae4c; 
+            transform: scale(1.05);
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* --- ANIMATION TIMELINES (KEYFRAMES) --- */
+
+        /* Card Scale-Up Pop */
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.8) translateY(50px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        /* Continuous Ambient Green Pulse Glow */
+        @keyframes pulseGlow {
+            0% {
+                box-shadow: 0 0 15px rgba(92, 184, 92, 0.2);
+                border-color: #5cb85c;
+            }
+            100% {
+                box-shadow: 0 0 30px rgba(92, 184, 92, 0.6);
+                border-color: #7ee27e;
+            }
+        }
+
+        /* Basic Fade-In for internal content elements */
+        @keyframes fadeInText {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Slow, thematic arcade-style title pulse */
+        @keyframes subtleFlash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+    </style>
+</head>
+<body>
+    <div class="victory-container">
+        <div class="congrats-title">CONGRATULATIONS {{ player.name }}</div>
+        <div class="win-subtitle">YOU HAVE WON !</div>
+        
+        <p>You have successfully outlasted your opponents and conquered the arena floor.</p>
+        
+        <div class="btn-container">
+            <form action="/reset" method="GET">
+                <button type="submit" class="btn">Return to Menu</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
