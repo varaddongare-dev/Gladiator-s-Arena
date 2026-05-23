@@ -25,58 +25,62 @@ A dynamic, turn-based combat simulation web application built with a Python and 
 ## 📂 Project Structure
 
 ```text
-Gladiator-Arena/
-├── .gitignore               # Excludes bytecode caches (__pycache__) and local keys
-├── .env                     # Local private environment variables (Hidden from Git)
-├── app.py                   # Main Flask server application configuration & routing
-├── gladiator_logic.py       # Core Python algorithms for combat mechanics & stats
-├── templates/               # HTML layout files for the front-end user interface
-└── static/                  # Custom CSS stylesheets and game asset files
+Project/
+├── .vscode/                 # IDE workspace configurations
+│   └── settings.json        # Python path resolution rules
+├── __pycache__/             # Automatically generated Python bytecode caches
+├── src_GA/                  # Frontend assets and game views
+│   ├── GA.exe               # Game execution wrapper
+│   ├── GA_Victory.html      # Victory condition screen layout
+│   └── Gladiators_Arena.html # Core combat gameplay arena view
+├── src_data/                # Core Python Flask backend logic
+│   ├── app.py               # Application engine configuration & routing
+│   ├── characters.py        # Gladiator class blueprints & attributes
+│   └── combat.py            # Battle simulation turn mechanics
+├── .gitignore               # Excludes key.env, bytecode caches, and local configurations
+├── key.env                  # Private environment storage (Hidden from Git)
+├── package-lock.json        # Frontend package manifest dependency locks
+└── Readme.md                # Project documentation blueprint
+⚙️ Installation & Setup
+Download the Source Files
+Download or extract the project files into your local working directory.
 
+Configure Environment Variables
+Create a key.env file in the project root directory:
 
-
-## ⚙️ Installation & Setup
-
-1. **Download the Source Files**
-   Download or extract the project files into your local directory.
-
-2. **Configure Environment Variables**
-   Create a `.env` file in the root directory:
-   ```text
-   FLASK_APP=app.py
-   FLASK_ENV=development
-   SECRET_KEY=your_secret_encryption_key_here
+Plaintext
+FLASK_APP=src_data/app.py
+FLASK_ENV=development
+SECRET_KEY=your_secret_encryption_key_here
+PYTHONPATH=src_data
 Install Dependencies
 Install the required server packages directly via pip:
 
 Bash
 python -m pip install flask python-dotenv
 Launch the Arena Server
+Run the Flask server script directly from the project root directory:
 
 Bash
-python app.py
+python src_data/app.py
 Open your browser and navigate to http://127.0.0.1:5000/ to step into the arena!
 
+🔗 Connecting Local Workspace to GitHub
+If you need to link this local directory to your clean, fresh GitHub repository container, run the following sequence in your terminal from the root folder:
 
----
-
-### How to Link This New Folder to GitHub
-
-Since you haven't linked this local Gladiator folder to GitHub yet, open your terminal inside the Gladiator folder and run this exact sequence to initialize it and push it to your new repository:
-
-```bash
+Bash
 # 1. Initialize a blank local Git repository
 git init
 
-# 2. Stage all your files (including the README and .gitignore)
+# 2. Stage all files (Git will check the final .gitignore and keep key.env hidden)
 git add .
 
 # 3. Create your first save point
-git commit -m "Initial commit: Setup Flask architecture and documentation"
+git commit -m "Initial commit: Setup Gladiator Arena project architecture and secure documentation"
 
-# 4. Point your local folder to your new GitHub repository URL
-git remote add origin https://github.com/varaddongare-dev/Gladiator-Arena.git
+# 4. Link your local project to your new private GitHub container
+git remote add origin [https://github.com/varaddongare-dev/Gladiator-s-Arena.git](https://github.com/varaddongare-dev/Gladiator-s-Arena.git)
 
-# 5. Rename your default branch to main and push it live
+# 5. Rename default branch to main and push it live
 git branch -M main
 git push -u origin main
