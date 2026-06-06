@@ -10,6 +10,8 @@ A dynamic, turn-based combat simulation web application built with a Python and 
 * **Flask Web Routing:** Clean API endpoints and view rendering managing game state transitions seamlessly.
 * **Environment Configuration:** Secure credential and game configuration management utilizing `python-dotenv`.
 * **Clean Project Architecture:** Follows a modular layout separating backend game logic from route management.
+* **Enhanced UI Animations (Front-end):** Pixel/CRT styled animated background, animated stat bars + combat feed entries, board pulse/shake effects, redesigned setup box, and click-triggered attack slash overlay.
+
 
 ---
 

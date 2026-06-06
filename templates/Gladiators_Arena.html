@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Gladiator Arena</title>
+    <script>
+        // Attack animations: detect which button was clicked and trigger CSS classes.
+        // This UI uses POST reloads, so we add an overlay right before navigation.
+        (function () {
+            function wireButtons() {
+                var btns = document.querySelectorAll('button[name="action"]');
+                if (!btns || !btns.length) return;
+                btns.forEach(function (b) {
+                    b.addEventListener('click', function () {
+                        var action = b.value || '';
+                        var overlay = document.getElementById('attackOverlay');
+                        if (!overlay) return;
+                        overlay.dataset.kind = action === '3' ? 'defend' : 'strike';
+                        overlay.classList.remove('play');
+                        // Force reflow so animation restarts on each turn.
+                        void overlay.offsetWidth;
+                        overlay.classList.add('play');
+                    });
+                });
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', wireButtons);
+            } else {
+                wireButtons();
+            }
+        })();
+    </script>
+    <style>
+        :root{
+            --bg0:#070707;
+            --bg1:#121212;
+            --card:#1f1f1f;
+            --card2:#2a2a2a;
+            --border:#3b3b3b;
+            --text:#fff;
+            --muted:#a3a3a3;
+            --danger:#d9534f;
+            --danger2:#c9302c;
+            --accent:#f45b69;
+            --ok:#5cb85c;
+            --shadow: 0 10px 35px rgba(0,0,0,.45);
+            --radius:14px;
+        }
+
+        html,body{height:100%;}
+
+        body {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            color: var(--text);
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+            background: radial-gradient(1200px 600px at 50% -120px, rgba(212, 83, 79, 0.18), rgba(0,0,0,0) 55%),
+                        radial-gradient(900px 480px at 20% 10%, rgba(244, 91, 105, 0.12), rgba(0,0,0,0) 55%),
+                        linear-gradient(180deg, var(--bg0), var(--bg1));
+            overflow-x:hidden;
+        }
+
+        /* Animated arena backdrop (pure CSS) */
+        body::before{
+            content:"";
+            position:fixed;
+            inset:-60px;
+            z-index:-2;
+            pointer-events:none;
+            /* Pixel/grid + animated “embers” */
+            background:
+                /* pixel grid */
+                linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 10px 10px,
+                linear-gradient(180deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 10px 10px,
+                /* moving hotspot */
+                radial-gradient(circle at 20% 25%, rgba(244,91,105,.25), transparent 40%),
+                radial-gradient(circle at 80% 35%, rgba(92,184,92,.18), transparent 42%),
+                radial-gradient(circle at 50% 85%, rgba(255,255,255,.08), transparent 52%);
+            filter: contrast(1.05) saturate(1.05);
+            opacity:.95;
+            animation: pixelDrift 10s steps(40) infinite;
+        }
+
+        body::after{
+            content:"";
+            position:fixed;
+            inset:0;
+            z-index:-1;
+            pointer-events:none;
+            background:
+                /* CRT-ish scanlines */
+                repeating-linear-gradient(180deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.00) 2px, rgba(0,0,0,0.00) 6px),
+                /* subtle vignette */
+                radial-gradient(1200px 700px at 50% 50%, rgba(0,0,0,0), rgba(0,0,0,.55) 70%);
+            mix-blend-mode: overlay;
+            opacity:.30;
+            animation: scanDrift 6.5s linear infinite;
+        }
+
+        /* Alternate “electric” background ONLY on the name input screen */
+        /* (no change for victory page) */
+        body[data-mode="setup"]::before{
+            opacity:.85;
+            filter: contrast(1.1) saturate(1.2);
+            background:
+                linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px) 0 0 / 8px 8px,
+                radial-gradient(circle at 10% 20%, rgba(244,91,105,.35), transparent 45%),
+                radial-gradient(circle at 85% 30%, rgba(92,184,92,.22), transparent 45%),
+                radial-gradient(circle at 50% 90%, rgba(255,255,255,.10), transparent 55%);
+            animation: electricDrift 6.5s steps(50) infinite;
+        }
+
+        body[data-mode="setup"]::after{
+            opacity:.38;
+            background:
+                repeating-linear-gradient(180deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.00) 2px, rgba(0,0,0,0.00) 6px),
+                radial-gradient(1200px 700px at 50% 55%, rgba(0,0,0,0), rgba(0,0,0,.62) 70%);
+            animation: electricScan 4.8s linear infinite;
+        }
+
+        @keyframes electricDrift{
+            0%,100%{ transform: translate3d(0,0,0); }
+            50%{ transform: translate3d(-18px,10px,0); }
+        }
+
+        @keyframes electricScan{
+            from{ transform: translateY(0); }
+            to{ transform: translateY(22px); }
+        }
+
+        @keyframes pixelDrift{
+            0%,100%{ transform: translate3d(0,0,0); filter:hue-rotate(0deg) contrast(1.05) saturate(1.05); }
+            50%{ transform: translate3d(20px,-12px,0); filter:hue-rotate(10deg) contrast(1.1) saturate(1.1); }
+        }
+
+        .arena-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        @keyframes scanDrift{
+            0%{ transform: translateY(0); }
+            100%{ transform: translateY(18px); }
+        }
+
+        .setup-box {
+            text-align: center;
+            margin-top: 100px;
+            background:
+                radial-gradient(700px 220px at 50% 0%, rgba(244,91,105,.22), rgba(0,0,0,0) 60%),
+                linear-gradient(180deg, rgba(42,42,42,.92), rgba(20,20,20,.92));
+            color: white;
+            padding: 44px;
+            border-radius: var(--radius);
+            display: inline-block;
+            border: 1px solid rgba(255,255,255,.10);
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow:hidden;
+            animation: setupPop .75s ease-out both;
+        }
+
+        .setup-box::before{
+            content:"";
+            position:absolute;
+            inset:-2px;
+            background: conic-gradient(from 90deg, rgba(244,91,105,.0), rgba(244,91,105,.55), rgba(244,91,105,.0));
+            opacity:.65;
+            filter: blur(10px);
+            animation: setupRing 2.4s linear infinite;
+            z-index:0;
+        }
+
+        .setup-box::after{
+            content:"";
+            position:absolute;
+            inset:0;
+            background:
+                repeating-linear-gradient(180deg, rgba(255,255,255,.06) 0px, rgba(255,255,255,0) 3px, rgba(0,0,0,0) 7px);
+            opacity:.18;
+            z-index:0;
+            pointer-events:none;
+        }
+
+        .setup-box > *{ position:relative; z-index:1; }
+
+        @keyframes setupPop{
+            from{ opacity:0; transform: translateY(18px) scale(.98); }
+            to{ opacity:1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes setupRing{
+            0%{ transform: rotate(0deg); }
+            100%{ transform: rotate(360deg); }
+        }
+
+        .setup-box h1{
+            margin-top:0;
+            letter-spacing:2px;
+            text-transform:uppercase;
+            font-size: 26px;
+            text-shadow: 0 0 22px rgba(244,91,105,.18);
+        }
+
+        .input-field {
+            padding: 10px;
+            font-size: 16px;
+            font-family: monospace;
+            border: 1px solid #444;
+            background: #000;
+            color: #fff;
+            margin-bottom: 15px;
+        }
+
+        .dashboard {
+            display: flex;
+            justify-content: space-between;
+            margin: 30px auto;
+        }
+
+        .card {
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            width: 48%;
+            box-sizing: border-box;
+        }
+
+        .card h3 {
+            margin-top: 0;
+            border-bottom: 1px solid #444;
+            padding-bottom: 10px;
+            color: #d9534f;
+        }
+
+        .log-box {
+            background: #000000;
+            height: 200px;
+            overflow-y: auto;
+            margin: 20px auto;
+            padding: 15px;
+            text-align: left;
+            border: 1px solid #444;
+            border-radius: 5px;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            line-height: 1.4;
+            border-left: 3px solid #d9534f;
+            padding-left: 8px;
+            opacity: 0;
+            transform: translateY(6px);
+            animation: logIn .45s ease-out forwards;
+        }
+
+        /* newest entry pops more */
+        .log-entry:last-child{
+            border-left-color: var(--ok);
+            animation: logInHot .55s cubic-bezier(.2,.9,.2,1.1) forwards;
+        }
+
+        @keyframes logIn{
+            to{opacity:1; transform: translateY(0);}
+        }
+
+        @keyframes logInHot{
+            0%{opacity:0; transform: translateY(10px) scale(.98);}
+            70%{opacity:1; transform: translateY(0) scale(1.01);}
+            100%{opacity:1; transform: translateY(0) scale(1);}
+        }
+
+        .btn {
+            padding: 12px 24px;
+            background: #d9534f;
+            border: 1px solid rgba(255,255,255,.10);
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            font-family: monospace;
+            margin: 5px;
+            border-radius: 10px;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: .8px;
+            position: relative;
+            overflow:hidden;
+            transition: transform .14s ease, background .14s ease, box-shadow .14s ease;
+            box-shadow: 0 10px 22px rgba(217,83,79,.12);
+        }
+
+        .btn::before{
+            content:"";
+            position:absolute;
+            inset:-2px;
+            background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.25), rgba(255,255,255,0));
+            transform: translateX(-140%);
+            animation: btnSheen 2.2s ease-in-out infinite;
+            opacity:.7;
+        }
+
+        @keyframes btnSheen{
+            0%,55%{ transform: translateX(-140%); }
+            75%{ transform: translateX(140%); }
+            100%{ transform: translateX(140%); }
+        }
+
+        .btn:hover {
+            background: #c9302c;
+            transform: translateY(-1px) scale(1.03);
+            box-shadow: 0 14px 26px rgba(217,83,79,.22);
+        }
+
+        .btn:active {
+            transform: translateY(0) scale(.99);
+        }
+
+        .btn:focus { outline: none; }
+        .btn:hover::before{ animation-duration: 1.2s; }
+        .btn:hover { background: #c9302c; }
+
+        .reset-link {
+            display: inline-block;
+            margin-top: 20px;
+            color: #aaa;
+            text-decoration: none;
+            border-bottom: 1px dashed #aaa;
+        }
+
+        .reset-link:hover {
+            color: #fff;
+            border-bottom: 1px solid #fff;
+        }
+
+        .stat{
+            margin-top: 14px;
+            text-align:left;
+        }
+
+        .stat-row{
+            display:flex;
+            justify-content:space-between;
+            gap:10px;
+            font-size: 13px;
+            color: rgba(255,255,255,.9);
+            margin-bottom: 6px;
+        }
+
+        .bar{
+            --pct: 0%;
+            width: 100%;
+            height: 10px;
+            border: 1px solid rgba(255,255,255,.12);
+            background: rgba(0,0,0,.25);
+            border-radius: 999px;
+            overflow:hidden;
+            position:relative;
+        }
+
+        .bar::after{
+            content:"";
+            position:absolute;
+            top:-30px;
+            left:-40px;
+            width:60px;
+            height:80px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,.25), transparent);
+            transform: translateX(-150px) rotate(20deg);
+            animation: sheen 2.4s ease-in-out infinite;
+            opacity:.35;
+        }
+
+        @keyframes sheen{
+            0%,55%{ transform: translateX(-150px) rotate(20deg); }
+            80%,100%{ transform: translateX(calc(260px)) rotate(20deg); }
+        }
+
+        .bar-fill{
+            height:100%;
+            width: var(--pct);
+            border-radius: 999px;
+            transition: width .35s ease;
+        }
+
+        .bar-fill--hp{
+            background: linear-gradient(90deg, rgba(92,184,92,.95), rgba(92,184,92,.35));
+            box-shadow: 0 0 16px rgba(92,184,92,.25);
+        }
+        .bar-fill--armor{
+            background: linear-gradient(90deg, rgba(244,91,105,.95), rgba(244,91,105,.35));
+            box-shadow: 0 0 16px rgba(244,91,105,.20);
+        }
+        .bar-fill--stamina{
+            background: linear-gradient(90deg, rgba(240,173,78,.95), rgba(240,173,78,.35));
+            box-shadow: 0 0 16px rgba(240,173,78,.22);
+        }
+
+        .board-wrap{
+            margin-top: 10px;
+            padding-bottom: 12px;
+            animation: arenaPulse 3.6s ease-in-out infinite;
+        }
+
+        .dashboard{
+            animation: arenaShake 0.9s ease-in-out 1;
+        }
+
+        .dashboard .card:first-child{ animation: cardIn .55s ease-out both; }
+        .dashboard .card:last-child{ animation: cardIn .75s ease-out both; }
+        @keyframes cardIn{ from{opacity:0; transform: translateY(10px) scale(.99);} to{opacity:1; transform: translateY(0) scale(1);} }
+
+        @keyframes arenaPulse{
+            0%,100%{ filter: drop-shadow(0 0 0 rgba(244,91,105,.0)); transform: translateY(0); }
+            50%{ filter: drop-shadow(0 0 18px rgba(244,91,105,.18)); transform: translateY(-2px); }
+        }
+
+        @keyframes arenaShake{
+            0%{ transform: translate3d(0,0,0); }
+            20%{ transform: translate3d(-1px,1px,0) rotate(-0.2deg); }
+            40%{ transform: translate3d(1px,-1px,0) rotate(0.2deg); }
+            60%{ transform: translate3d(-1px,0px,0) rotate(-0.12deg); }
+            80%{ transform: translate3d(1px,0px,0) rotate(0.12deg); }
+            100%{ transform: translate3d(0,0,0); }
+        }
+
+        /* Attack overlay + slash animation */
+        #attackOverlay{
+            position:fixed;
+            inset:0;
+            pointer-events:none;
+            z-index:9999;
+            opacity:0;
+            transform: translateZ(0);
+        }
+
+        #attackOverlay::before{
+            content:"";
+            position:absolute;
+            left:50%;
+            top:50%;
+            width: 70vmax;
+            height: 70vmax;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle at 50% 50%, rgba(255,255,255,0.18), rgba(0,0,0,0) 55%),
+                radial-gradient(circle at 30% 30%, rgba(244,91,105,0.25), rgba(0,0,0,0) 45%);
+            filter: blur(0px);
+        }
+
+        #attackOverlay::after{
+            content:"";
+            position:absolute;
+            left:50%;
+            top:50%;
+            width: 110vmin;
+            height: 6px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), rgba(244,91,105,.85), rgba(255,255,255,.35), transparent);
+            transform-origin: center;
+            transform: translate(-50%,-50%) rotate(-12deg) scaleX(0);
+            opacity:0;
+            filter: drop-shadow(0 0 14px rgba(244,91,105,.35));
+            border-radius: 999px;
+        }
+
+        #attackOverlay.play{
+            opacity:1;
+            animation: overlayPop .55s ease-out forwards;
+        }
+
+        #attackOverlay[data-kind="strike"].play::after{
+            animation: slashStrike .55s cubic-bezier(.2,.9,.2,1.2) forwards;
+        }
+
+        #attackOverlay[data-kind="defend"].play::after{
+            animation: slashDefend .55s cubic-bezier(.2,.9,.2,1.2) forwards;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,.25), rgba(92,184,92,.85), rgba(255,255,255,.25), transparent);
+            filter: drop-shadow(0 0 14px rgba(92,184,92,.35));
+        }
+
+        @keyframes overlayPop{
+            0%{ opacity:0; transform: scale(.98); }
+            15%{ opacity:1; transform: scale(1); }
+            100%{ opacity:0; transform: scale(1.02); }
+        }
+
+        @keyframes slashStrike{
+            0%{ transform: translate(-50%,-50%) rotate(-12deg) scaleX(0); opacity:0; }
+            30%{ opacity:1; transform: translate(-50%,-50%) rotate(-12deg) scaleX(1); }
+            100%{ opacity:0; transform: translate(-50%,-50%) rotate(-12deg) scaleX(1.05); }
+        }
+
+        @keyframes slashDefend{
+            0%{ transform: translate(-50%,-50%) rotate(18deg) scaleX(0); opacity:0; }
+            30%{ opacity:1; transform: translate(-50%,-50%) rotate(18deg) scaleX(1); }
+            100%{ opacity:0; transform: translate(-50%,-50%) rotate(18deg) scaleX(1.05); }
+        }
+    </style>
+</head>
+<body data-mode="setup">
+    <div id="attackOverlay" data-kind="strike"></div>
+
+    <div class="arena-container">
+
+        {% if not player %}
+            <div class="setup-box">
+                <h1>THE GLADIATOR ARENA</h1>
+                <p>Enter the pits and fight for glory.</p><br>
+                <form method="POST" action="/">
+                    <input type="text" name="player_name" class="input-field" placeholder="Enter Gladiator Name" required><br>
+                    <button type="submit" class="btn">Enter the Pits</button>
+                </form>
+            </div>
+
+        {% else %}
+            <h1>THE GLADIATOR ARENA: BOARD</h1>
+            <hr style="border: 0; border-top: 1px solid #444;">
+
+            <div class="board-wrap">
+                <div class="dashboard">
+                    <div class="card">
+                        <h3>PLAYER: {{ player.name }}</h3>
+                        <div class="stat">
+                            <div class="stat-row"><span>HP</span><span>{{ player.hp }}/{{ player.max_hp }}</span></div>
+                            <div class="bar" aria-label="HP" style="--pct: {{ (player.hp * 100) / player.max_hp }}%">
+                                <div class="bar-fill bar-fill--hp"></div>
+                            </div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-row"><span>Armor</span><span>{{ player.armor }}/{{ player.max_armor }}</span></div>
+                            <div class="bar" aria-label="Armor" style="--pct: {{ (player.armor * 100) / player.max_armor }}%">
+                                <div class="bar-fill bar-fill--armor"></div>
+                            </div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-row"><span>Stamina</span><span>{{ player.stamina }}/{{ player.max_stamina }}</span></div>
+                            <div class="bar" aria-label="Stamina" style="--pct: {{ (player.stamina * 100) / player.max_stamina }}%">
+                                <div class="bar-fill bar-fill--stamina"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>OPPONENT: {{ enemy.name }}</h3>
+                        <div class="stat">
+                            <div class="stat-row"><span>HP</span><span>{{ enemy.hp }}/{{ enemy.max_hp }}</span></div>
+                            <div class="bar" aria-label="Enemy HP" style="--pct: {{ (enemy.hp * 100) / enemy.max_hp }}%">
+                                <div class="bar-fill bar-fill--hp"></div>
+                            </div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-row"><span>Armor</span><span>{{ enemy.armor }}/{{ enemy.max_armor }}</span></div>
+                            <div class="bar" aria-label="Enemy Armor" style="--pct: {{ (enemy.armor * 100) / enemy.max_armor }}%">
+                                <div class="bar-fill bar-fill--armor"></div>
+                            </div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-row"><span>Stamina</span><span>{{ enemy.max_stamina }}/{{ enemy.max_stamina }}</span></div>
+                            <div class="bar" aria-label="Enemy Stamina" style="--pct: 100%">
+                                <div class="bar-fill bar-fill--stamina"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin: 25px 0;">
+                {% if not game_over %}
+                    <form method="POST" action="/game">
+                        <button type="submit" class="btn" name="action" value="1">Quick Stab (10 Stamina)</button>
+                        <button type="submit" class="btn" name="action" value="2">Heavy Cleave (25 Stamina)</button>
+                        <button type="submit" class="btn" name="action" value="3">Catch Breath</button>
+                    </form>
+                {% else %}
+                    <h2>MATCH CONCLUDED</h2>
+                    <p>The battle has ended. Check the combat logs below for final standings.</p>
+                {% endif %}
+            </div>
+
+            <h3>Combat Feed</h3>
+            <div class="log-box">
+                {% for log in logs %}
+                    <div class="log-entry">{{ log }}</div>
+                {% endfor %}
+            </div>
+
+            <a href="/reset" class="reset-link">Forfeit Match / Exit to Menu</a>
+        {% endif %}
+
+    </div>
+</body>
+</html>

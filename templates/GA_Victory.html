@@ -5,32 +5,107 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Victory!</title>
     <style>
-        body { 
-            font-family: monospace; 
-            background: #1a1a1a; 
-            color: #ffffff; 
-            text-align: center; 
-            padding: 20px; 
-            margin: 0;
-            overflow: hidden; /* Keeps the entrance clean */
+        :root{
+            --green:#5cb85c;
+            --green2:#4cae4c;
+            --bg0:#050505;
+            --bg1:#111;
+            --text:#fff;
+            --shadow: 0 20px 60px rgba(0,0,0,.6);
         }
+
+        body { 
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            background: radial-gradient(1000px 500px at 50% -80px, rgba(92,184,92,0.25), transparent 55%),
+                        linear-gradient(180deg, var(--bg0), var(--bg1));
+            color: var(--text);
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        /* ambient scanlines + grain */
+        body::before{
+            content:"";
+            position:fixed;
+            inset:0;
+            pointer-events:none;
+            z-index:-1;
+            background:
+                repeating-linear-gradient(180deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.00) 2px, rgba(0,0,0,0.00) 6px);
+            opacity:.25;
+            animation: victoryScan 6s linear infinite;
+            mix-blend-mode: overlay;
+        }
+
+        body::after{
+            content:"";
+            position:fixed;
+            inset:-20px;
+            pointer-events:none;
+            z-index:-1;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(255,255,255,0.08), transparent 40%),
+                radial-gradient(circle at 80% 30%, rgba(255,255,255,0.06), transparent 40%),
+                radial-gradient(circle at 50% 85%, rgba(92,184,92,0.10), transparent 45%);
+            animation: victoryFloat 8s ease-in-out infinite;
+        }
+
+        @keyframes victoryScan{ from{transform:translateY(0);} to{transform:translateY(16px);} }
+        @keyframes victoryFloat{ 0%,100%{transform: translateY(0);} 50%{transform: translateY(-10px);} }
 
         /* 1. Container Slide-Up & Scale Entrance Animation */
         .victory-container {
+            position:relative;
             text-align: center; 
-            margin-top: 120px; 
-            background: #2a2a2a; 
-            color: white; 
-            padding: 50px; 
-            border-radius: 10px; 
+            margin-top: 120px;
+
+            background: #2a2a2a;
+            color: white;
+            padding: 50px;
+            border-radius: 10px;
             display: inline-block;
             border: 2px solid #5cb85c;
             max-width: 600px;
-            
-            /* CSS Animations */
+
             animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards,
-                       pulseGlow 3s ease-in-out infinite alternate;
+                        pulseGlow 3s ease-in-out infinite alternate;
         }
+
+        .victory-container::before{
+            content:"";
+            position:absolute;
+            inset:-2px;
+            border-radius: 12px;
+            background: conic-gradient(from 180deg, rgba(92,184,92,.0), rgba(92,184,92,.35), rgba(92,184,92,.0));
+            filter: blur(6px);
+            opacity:.65;
+            z-index:-1;
+            animation: ringSweep 2.2s linear infinite;
+        }
+
+        .victory-container::after{
+            content:"";
+            position:absolute;
+            inset:0;
+            border-radius: 10px;
+            background: radial-gradient(closest-side at 50% 20%, rgba(92,184,92,.24), transparent 60%);
+            z-index:-1;
+            animation: spotlightPulse 3.4s ease-in-out infinite;
+        }
+
+        @keyframes ringSweep{
+            0%{ transform: rotate(0deg); }
+            100%{ transform: rotate(360deg); }
+        }
+
+        @keyframes spotlightPulse{
+            0%,100%{ opacity:.75; }
+            50%{ opacity:1; }
+        }
+
+
 
         /* 2. Text Fade-In with a slight delay */
         .congrats-title {
@@ -62,9 +137,12 @@
         .btn-container {
             opacity: 0;
             animation: fadeInText 0.5s ease-out 1.8s forwards;
+            margin-top: 25px;
         }
 
         .btn { 
+            display: inline-block;
+            text-decoration: none;
             padding: 12px 30px; 
             background: #5cb85c; 
             border: none; 
@@ -135,9 +213,7 @@
         <p>You have successfully outlasted your opponents and conquered the arena floor.</p>
         
         <div class="btn-container">
-            <form action="/reset" method="GET">
-                <button type="submit" class="btn">Return to Menu</button>
-            </form>
+            <a href="{{ url_for('reset') }}" class="btn">Return to Menu</a>
         </div>
     </div>
 </body>
