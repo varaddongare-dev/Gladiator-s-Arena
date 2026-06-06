@@ -4,7 +4,7 @@ from flask import Flask, render_template, request, redirect, url_for, session
 from characters import Gladiator
 from dotenv import load_dotenv
 
-# Load secret keys securely from a hidden config file if present
+
 load_dotenv()
 
 # Standard initialization automatically scans for your 'templates' folder
