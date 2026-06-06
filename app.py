@@ -4,7 +4,6 @@ from flask import Flask, render_template, request, redirect, url_for, session
 from characters import Gladiator
 from dotenv import load_dotenv
 
-
 load_dotenv()
 
 # Standard initialization automatically scans for your 'templates' folder
